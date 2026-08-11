@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lucky Admin</title><link rel="icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Montserrat:wght@200;300;400;500;600&family=Noto+Sans+Thai:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <style>html:not(.admin-auth-ok) body{display:none!important}</style>
+  <script src="supabase-config.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    (async function(){
+      try{
+        if(window.StaffAuth && await StaffAuth.ensureSession()){
+          document.documentElement.classList.add('admin-auth-ok');
+        }else{
+          window.location.replace('staff-login.html');
+        }
+      }catch(error){
+        window.location.replace('staff-login.html');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div id="adminShell">
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="admin-brand"><img src="assets/lucky-logo-transparent.png" alt="Lucky logo"><div><strong>LUCKY</strong><small>ADMIN</small></div></div>
+        <nav class="side-nav">
+          <button class="side-link active" data-view="dashboard"><span>▦</span><b data-i18n="dashboard">ภาพรวมร้าน</b></button>
+          <button class="side-link" data-view="bookings"><span>◷</span><b data-i18n="bookings">จัดการคิว</b></button>
+          <button class="side-link manager-only" data-view="staff"><span>◎</span><b data-i18n="team">พนักงาน</b></button>
+        </nav>
+        <div class="user-box"><span data-i18n="loggedInAs">เข้าสู่ระบบเป็น</span><strong id="currentUserName">-</strong><small id="currentUserRole">-</small></div>
+        <div class="sidebar-foot"><a href="index.html">← <span data-i18n="backWeb">กลับหน้าเว็บไซต์</span></a><button class="btn light full" id="logoutBtn" data-i18n="logout">ออกจากระบบ</button></div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar-admin">
+          <div><h1 id="viewTitle">ภาพรวมร้าน</h1><p id="viewSubtitle">ดูคิววันนี้และสิ่งที่ต้องจัดการได้จากหน้าเดียว</p></div>
+          <div class="top-actions"><div class="lang"><button data-lang="th">TH</button><button data-lang="en">EN</button></div><a class="btn light" href="index.html" data-i18n="openWeb">เปิดหน้าเว็บ</a></div>
+        </header>
+
+        <section class="admin-view active" id="view-dashboard">
+          <div class="stats">
+            <button class="stat" data-stat-filter="all"><span data-i18n="all">รายการทั้งหมด</span><strong id="statAll">0</strong></button>
+            <button class="stat warning" data-stat-filter="pending"><span data-i18n="pending">รอยืนยัน</span><strong id="statPending">0</strong></button>
+            <button class="stat success" data-stat-filter="confirmed"><span data-i18n="confirmed">ยืนยันแล้ว</span><strong id="statConfirmed">0</strong></button>
+            <button class="stat"><span data-i18n="today">คิววันนี้</span><strong id="statToday">0</strong></button>
+          </div>
+
+          <section class="panel quick-panel">
+            <div class="panel-head"><div><h2 data-i18n="quickTools">เครื่องมือด่วน</h2><p data-i18n="quickToolsSub">ปุ่มที่ใช้บ่อยของร้าน</p></div></div>
+            <div class="quick-actions">
+              <button class="quick-btn primary" id="newBookingBtn"><b>＋</b><span data-i18n="newBooking">เพิ่มคิวเอง</span></button>
+              <button class="quick-btn" id="goBookingsBtn"><b>◷</b><span data-i18n="manageBookings">จัดการคิวทั้งหมด</span></button>
+              <button class="quick-btn" id="backupBtn"><b>⇩</b><span data-i18n="backup">สำรองข้อมูล</span></button>
+              <button class="quick-btn manager-only" id="restoreBtn"><b>⇧</b><span data-i18n="restore">กู้คืนข้อมูล</span></button>
+            </div>
+          </section>
+
+          <div class="dashboard-grid">
+            <section class="panel">
+              <div class="panel-head"><div><h2 data-i18n="todayList">คิววันนี้</h2><p id="todayDateLabel"></p></div><button class="text-action" id="printTodayBtn" data-i18n="printToday">พิมพ์คิววันนี้</button></div>
+              <div class="today-list" id="todayList"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 data-i18n="needsAction">รายการที่ต้องจัดการ</h2><p data-i18n="needsActionSub">แสดงรายการที่ยังรอยืนยัน</p></div></div>
+              <div class="pending-list" id="pendingList"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="admin-view" id="view-bookings">
+          <section class="panel">
+            <div class="panel-head booking-head">
+              <div><h2 data-i18n="bookingList">รายการจอง</h2><p data-i18n="bookingHelp">ค้นหา กรอง แก้ไข และเปลี่ยนสถานะได้ที่นี่</p></div>
+              <button class="btn primary" id="newBookingBtn2">＋ <span data-i18n="newBooking">เพิ่มคิวเอง</span></button>
+            </div>
+            <div class="filter-block">
+              <input id="search" type="search" data-ph-th="ค้นหาชื่อ เบอร์ ช่องทางติดต่อ หรือเลขจอง" data-ph-en="Search name, phone, contact or reference">
+              <select id="statusFilter"></select>
+              <select id="categoryFilter"></select>
+              <select id="dateFilter">
+                <option value="all" data-i18n="dateAll">ทุกวัน</option>
+                <option value="today" data-i18n="dateToday">วันนี้</option>
+                <option value="tomorrow" data-i18n="dateTomorrow">พรุ่งนี้</option>
+                <option value="upcoming" data-i18n="dateUpcoming">คิวที่กำลังจะมาถึง</option>
+              </select>
+              <button class="btn light" id="clearFiltersBtn" data-i18n="clearFilters">ล้างตัวกรอง</button>
+              <button class="btn light" id="exportBtn">Export CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table class="booking-table"><thead><tr><th data-i18n="thCustomer">ลูกค้า</th><th data-i18n="thItem">บริการ</th><th data-i18n="thDate">วัน / เวลา</th><th data-i18n="thContact">ติดต่อ</th><th data-i18n="thStatus">สถานะ</th><th data-i18n="thManage">จัดการ</th></tr></thead><tbody id="rows"></tbody></table>
+            </div>
+            <div class="empty" id="empty" data-i18n="empty">ไม่พบรายการจอง</div>
+          </section>
+        </section>
+
+        <section class="admin-view manager-only" id="view-staff">
+          <section class="panel">
+            <div class="panel-head"><div><h2 data-i18n="teamManagement">จัดการพนักงาน</h2><p data-i18n="teamHelp">เพิ่มพนักงาน เปิด/ปิดบัญชี และรีเซ็ตรหัสผ่าน</p></div></div>
+            <div class="staff-layout online-staff-layout">
+              <div class="staff-form staff-online-note">
+                <h3>Supabase Auth</h3>
+                <p>บัญชีพนักงานออนไลน์ถูกเก็บใน Supabase เพื่อไม่ให้รหัสผ่านอยู่ในไฟล์เว็บไซต์</p>
+                <p><b>การเพิ่ม/เปลี่ยนรหัสผ่านพนักงาน:</b> ทำใน Supabase → Authentication → Users แล้วเพิ่มข้อมูล username/role ในตาราง profiles</p>
+                <p class="notice">หน้าเว็บนี้แสดงรายชื่อและสิทธิ์จากฐานข้อมูลจริงเท่านั้น</p>
+              </div>
+              <div class="staff-list-wrap"><table class="staff-table"><thead><tr><th data-i18n="staffColName">ชื่อ</th><th>Username</th><th>Role</th><th data-i18n="staffColStatus">สถานะ</th><th data-i18n="staffColAction">ระบบ</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal" id="bookingModal"><div class="modal-card wide"><div class="modal-head"><h3 id="bookingModalTitle" data-i18n="newBooking">เพิ่มคิวเอง</h3><button class="close" data-close="bookingModal">×</button></div><div class="modal-body">
+    <form id="manualBookingForm" class="edit-grid">
+      <input type="hidden" id="editBookingId">
+      <label><span data-i18n="name">ชื่อลูกค้า *</span><input id="editName" required></label>
+      <label><span data-i18n="phone">เบอร์โทร *</span><input id="editPhone" required inputmode="tel"></label>
+      <label class="full"><span data-i18n="contact">LINE / Facebook</span><input id="editContact"></label>
+      <label><span data-i18n="category">หมวด</span><select id="editCategory"></select></label>
+      <label><span data-i18n="price">ราคา</span><input id="editPrice" inputmode="numeric"></label>
+      <label class="full"><span data-i18n="item">บริการ / คอร์ส *</span><input id="editItem" required></label>
+      <label><span data-i18n="date">วันที่ *</span><input id="editDate" type="date" required></label>
+      <label><span data-i18n="time">เวลา *</span><input id="editTime" type="time" required></label>
+      <label><span data-i18n="status">สถานะ</span><select id="editStatus"></select></label>
+      <label class="full"><span data-i18n="notes">หมายเหตุลูกค้า</span><textarea id="editNote"></textarea></label>
+      <label class="full"><span data-i18n="adminNote">โน้ตพนักงาน</span><textarea id="editAdminNote"></textarea></label>
+      <div class="modal-actions full"><button class="btn light" type="button" data-close="bookingModal" data-i18n="cancel">ยกเลิก</button><button class="btn primary" type="submit" data-i18n="saveBooking">บันทึกคิว</button></div>
+    </form>
+  </div></div></div>
+
+  <div class="modal" id="detailsModal"><div class="modal-card"><div class="modal-head"><h3 data-i18n="detailsTitle">รายละเอียดการจอง</h3><button class="close" data-close="detailsModal">×</button></div><div class="modal-body" id="detailsBody"></div></div></div>
+  <input id="restoreInput" type="file" accept="application/json" hidden>
+  <div class="toast" id="toast"></div>
+  <script src="storage.js"></script><script src="admin.js"></script>
+</body>
+</html>
